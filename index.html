@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="한자앱">
+<meta name="theme-color" content="#D8443A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>태이를 위해 아빠가 만든 한자앱</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js"></script>
@@ -180,6 +187,10 @@ a.btnlink{display:inline-block;border-radius:14px;padding:12px 20px;font-family:
 .pad .num{font-size:16px}
 .cnt{font-size:19px;font-weight:700}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 22px;border-radius:14px;font-family:'Jua';z-index:20}
+.installbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;background:var(--card);color:var(--ink);border:2px solid var(--seal);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:17px}
+.installbar b{color:var(--seal)}
+.installbar .msg{flex:1;min-width:220px;line-height:1.5}
+.installbar button{padding:10px 16px;font-size:17px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -1225,6 +1236,46 @@ function go(v){
 $('#homeBtn').onclick=()=>go('home');
 $('#parentBtn').onclick=()=>go('parent');
 go('home');
+
+/* ===== 앱 설치(PWA) 도우미 ===== */
+(function(){
+  if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+  const ua=navigator.userAgent;
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(standalone)return;
+  const isIOS=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const isAndroid=/Android/.test(ua);
+  const HIDE='hanja_install_hide';
+  function bar(html,btns){
+    const old=document.querySelector('.installbar');if(old)old.remove();
+    const d=document.createElement('div');d.className='installbar';
+    d.innerHTML='<div class="msg">'+html+'</div>';
+    (btns||[]).forEach(([t,cls,fn])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=()=>fn(d);d.appendChild(b)});
+    document.body.appendChild(d);
+  }
+  const close=['닫기','ghost',d=>{d.remove();try{sessionStorage.setItem(HIDE,'1')}catch(e){}}];
+  /* 카카오톡 등 앱 안의 브라우저: 홈 화면 추가가 안 되므로 바깥 브라우저로 */
+  if(/KAKAOTALK/i.test(ua)){
+    const ext=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+    bar('카카오톡 안에서는 앱 설치가 안 돼요.<br><b>'+(isIOS?'Safari</b>로':'Chrome</b>으로')+' 열어서 설치해 주세요.',[['바깥 브라우저로 열기','pri',ext],close]);
+    return;
+  }
+  try{if(sessionStorage.getItem(HIDE))return}catch(e){}
+  let deferred=null;
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();deferred=e;
+    bar('<b>한자앱</b>을 태블릿에 앱으로 설치할 수 있어요.',[['앱 설치','pri',d=>{d.remove();deferred.prompt();deferred=null}],close]);
+  });
+  if(isIOS){
+    const safari=/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|NAVER|Whale/.test(ua);
+    bar(safari?'앱으로 설치: 위쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>'
+              :'앱으로 설치하려면 이 주소를 <b>Safari</b>에서 열어 주세요.',[close]);
+  }else if(isAndroid&&!/Chrome|SamsungBrowser/.test(ua)){
+    bar('앱으로 설치하려면 이 주소를 <b>Chrome</b>에서 열어 주세요.',[close]);
+  }
+})();
 </script>
 </body>
 </html>

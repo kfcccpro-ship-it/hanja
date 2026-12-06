@@ -9,7 +9,9 @@
 ## 작업 규칙 (필수)
 1. 수정 요청을 받으면 `index.html`을 고치고 아래 **점검**을 통과시킨 뒤 바로 커밋·푸시
    - `git add -A && git commit -m "한글로 변경 요약" && git push`
-2. 파일은 `index.html` 한 개로 유지 (CSS·JS 내장). 빌드 도구 사용 금지
+2. 앱 코드는 `index.html` 한 개로 유지 (CSS·JS 내장). 빌드 도구 사용 금지
+   - 예외(PWA 설치용): `manifest.webmanifest`, `sw.js`(서비스워커·오프라인), `icons/`
+   - 파일 구성을 바꾸면 `sw.js`의 `VERSION`을 올릴 것
 3. 외부 스크립트는 현재 쓰는 것만: hanzi-writer(jsdelivr), Google Fonts
 4. 서버·Firebase 없음. 저장은 `localStorage` 키 `hanja_app_v3` (구조 바꾸면 기존 기록 이전 코드 작성)
 5. 교재 데이터(`WORDS` 배열)는 교재 원문 기준. 사실 확인이 안 되는 내용은 추측으로 넣지 말고 사용자에게 "모름"으로 확인
